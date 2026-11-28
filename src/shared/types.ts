@@ -5,7 +5,7 @@ export interface GameDef {
   tagline: string
   /** the colour the launcher takes on while this game is selected */
   accent: string
-  /** built-in line art ('hullbreak', 'skies') or an image URL */
+  /** built-in line art ('hullbreak', 'skies', 'mtf') or an image URL */
   art?: string
   /** public GitHub repository whose Releases hold the builds (owner/name) */
   repo: string

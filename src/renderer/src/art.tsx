@@ -185,8 +185,86 @@ function Skies(): JSX.Element {
   )
 }
 
+/* SCP-MTF Command: a squad's camera down a containment corridor, the far door open a crack and something in it */
+const NEAR = [360, 70, 790, 310]
+const FAR = [532, 124, 618, 226]
+const at = (t: number): number[] => NEAR.map((n, i) => n + (FAR[i] - n) * t)
+
+function Mtf(): JSX.Element {
+  const ribs = [0.32, 0.56, 0.74, 0.86]
+  const [fx0, fy0, fx1, fy1] = FAR
+  const mid = (fx0 + fx1) / 2
+  return (
+    <svg viewBox="0 0 860 380" preserveAspectRatio="xMidYMid slice" className="art" aria-hidden>
+      {GLOW}
+      {/* the corridor */}
+      <g fill="none" stroke="currentColor" strokeWidth={1.3} filter="url(#glow)">
+        {[0, 1].map((i) =>
+          [0, 1].map((j) => (
+            <line key={`${i}${j}`} x1={NEAR[i * 2]} y1={NEAR[j * 2 + 1]} x2={FAR[i * 2]} y2={FAR[j * 2 + 1]} opacity={0.6} />
+          ))
+        )}
+        {ribs.map((t, k) => {
+          const [a, b, c, d] = at(t)
+          return <rect key={t} x={a} y={b} width={c - a} height={d - b} opacity={0.5 - k * 0.08} />
+        })}
+        {/* lights down the ceiling, one of them going */}
+        {ribs.map((t, k) => {
+          const [a, b, c] = at(t - 0.12)
+          const cx = (a + c) / 2
+          const w = (c - a) * 0.12
+          return <line key={'l' + t} x1={cx - w} y1={b + 4} x2={cx + w} y2={b + 4} strokeWidth={2.2} className={k === 1 ? 'flicker' : undefined} />
+        })}
+        {/* hazard stripes on the floor before the door */}
+        {[0, 1, 2, 3, 4, 5, 6].map((k) => {
+          const [a, , c, d] = at(0.8)
+          const x = a + ((c - a) / 7) * k
+          return <line key={'h' + k} x1={x} y1={d} x2={x + (c - a) / 7} y2={fy1 + 2} opacity={0.45} />
+        })}
+        {/* the door, its two halves open a gap */}
+        <rect x={fx0} y={fy0} width={fx1 - fx0} height={fy1 - fy0} />
+        <path d={`M${fx0 + 4},${fy0 + 8} H${fx1 - 4} M${mid - 13},${fy0 + 8} V${fy1} M${mid + 13},${fy0 + 8} V${fy1}`} />
+        <path d={`M${fx0 + 8},${fy0 + 30} H${mid - 19} M${mid + 19},${fy0 + 30} H${fx1 - 8}`} opacity={0.5} />
+      </g>
+      {/* what's in the doorway */}
+      <g fill="none" stroke="var(--e)" strokeWidth={1.4} filter="url(#glow)">
+        {/* tall, thin, too still: a long head, arms down past its knees */}
+        <path
+          d={`M${mid},${fy0 + 12} C${mid + 6},${fy0 + 12} ${mid + 6},${fy0 + 30} ${mid + 3},${fy0 + 34} L${mid + 5},${fy0 + 40} L${mid + 4},${fy1}
+             M${mid},${fy0 + 12} C${mid - 6},${fy0 + 12} ${mid - 6},${fy0 + 30} ${mid - 3},${fy0 + 34} L${mid - 5},${fy0 + 40} L${mid - 4},${fy1}
+             M${mid + 5},${fy0 + 40} L${mid + 9},${fy0 + 82} M${mid - 5},${fy0 + 40} L${mid - 9},${fy0 + 82}`}
+        />
+        <circle cx={mid - 2} cy={fy0 + 22} r={1.1} fill="var(--e)" />
+        <circle cx={mid + 2} cy={fy0 + 22} r={1.1} fill="var(--e)" />
+        <circle cx={mid} cy={fy0 - 10} r={4} className="lock" fill="var(--e)" />
+        <g className="lock">
+          <path d={`M${mid - 26},${fy0 + 4} h10 M${mid - 26},${fy0 + 4} v10 M${mid + 26},${fy0 + 4} h-10 M${mid + 26},${fy0 + 4} v10 M${mid - 26},${fy1 - 2} h10 M${mid - 26},${fy1 - 2} v-10 M${mid + 26},${fy1 - 2} h-10 M${mid + 26},${fy1 - 2} v-10`} />
+        </g>
+      </g>
+      {/* the camera's frame: corners, recording, the camera and the time */}
+      <g fill="none" stroke="currentColor" strokeWidth={1.6} filter="url(#glow)">
+        <path d="M330,40 h28 M330,40 v28 M830,40 h-28 M830,40 v28 M330,340 h28 M330,340 v-28 M830,340 h-28 M830,340 v-28" />
+      </g>
+      <g fill="currentColor" fontFamily="ui-monospace, Consolas, monospace" fontSize={13} letterSpacing={1}>
+        <circle cx={354} cy={63} r={4.5} fill="var(--e)" className="rec" />
+        <text x={366} y={68}>REC</text>
+        <text x={806} y={68} textAnchor="end" opacity={0.75}>CAM 04</text>
+        <text x={806} y={326} textAnchor="end" opacity={0.75}>03:14:07</text>
+      </g>
+      {/* scanlines, and a brighter band rolling down */}
+      <g stroke="currentColor" strokeWidth={1} opacity={0.06}>
+        {Array.from({ length: 38 }, (_, k) => (
+          <line key={k} x1={330} y1={44 + k * 8} x2={830} y2={44 + k * 8} />
+        ))}
+      </g>
+      <rect x={330} y={40} width={500} height={26} fill="currentColor" opacity={0.05} className="scan" />
+    </svg>
+  )
+}
+
 export function Art({ art }: { art?: string }): JSX.Element {
   if (art && /^https?:\/\//.test(art)) return <img className="art" src={art} alt="" />
   if (art === 'skies') return <Skies />
+  if (art === 'mtf') return <Mtf />
   return <Hullbreak />
 }
