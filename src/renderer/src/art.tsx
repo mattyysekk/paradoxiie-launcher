@@ -262,9 +262,75 @@ function Mtf(): JSX.Element {
   )
 }
 
+/* Paralysed Mind: the hatch window at night; something waits at the glass. When the lamp goes, its eyes shine. */
+function Mind(): JSX.Element {
+  const [x0, y0, x1, y1] = [470, 64, 760, 286]
+  const cx = (x0 + x1) / 2
+  const rivets: [number, number][] = []
+  for (let k = 0; k <= 8; k++) {
+    rivets.push([x0 - 14 + ((x1 - x0 + 28) / 8) * k, y0 - 14], [x0 - 14 + ((x1 - x0 + 28) / 8) * k, y1 + 14])
+  }
+  for (let k = 1; k < 5; k++) rivets.push([x0 - 14, y0 - 14 + ((y1 - y0 + 28) / 5) * k], [x1 + 14, y0 - 14 + ((y1 - y0 + 28) / 5) * k])
+  return (
+    <svg viewBox="0 0 860 380" preserveAspectRatio="xMidYMid slice" className="art" aria-hidden>
+      {GLOW}
+      <g transform="translate(90 40) scale(0.84)">
+        {/* the wall and the hatch window, riveted */}
+        <g fill="none" stroke="currentColor" strokeWidth={1.4} filter="url(#glow)">
+          <rect x={x0 - 22} y={y0 - 22} width={x1 - x0 + 44} height={y1 - y0 + 44} rx={10} opacity={0.75} />
+          <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} rx={4} />
+          {rivets.map(([x, y], i) => (
+            <circle key={i} cx={x} cy={y} r={2.2} opacity={0.6} />
+          ))}
+          {/* the drawer for the forearm, and the intercom */}
+          <rect x={cx - 62} y={y1 + 26} width={124} height={18} rx={2} opacity={0.8} />
+          <path d={`M${cx - 44},${y1 + 35} h88`} opacity={0.5} />
+          {[0, 1, 2, 3].map((k) => (
+            <line key={k} x1={x1 + 44} y1={y0 + 70 + k * 9} x2={x1 + 74} y2={y0 + 70 + k * 9} opacity={0.55} />
+          ))}
+          <rect x={x1 + 38} y={y0 + 60} width={42} height={42} rx={4} opacity={0.55} />
+        </g>
+        {/* the one behind the glass: head and shoulders, too still */}
+        <g fill="none" stroke="currentColor" strokeWidth={1.3} className="lit" filter="url(#sketch)">
+          <path
+            d={`M${cx},${y0 + 52} C${cx + 34},${y0 + 52} ${cx + 38},${y0 + 104} ${cx + 22},${y0 + 128} L${cx + 18},${y0 + 146}
+               C${cx + 64},${y0 + 156} ${cx + 96},${y0 + 176} ${cx + 108},${y1} M${cx},${y0 + 52} C${cx - 34},${y0 + 52}
+               ${cx - 38},${y0 + 104} ${cx - 22},${y0 + 128} L${cx - 18},${y0 + 146} C${cx - 64},${y0 + 156} ${cx - 96},${y0 + 176} ${cx - 108},${y1}`}
+            opacity={0.7}
+          />
+          <path d={`M${cx - 16},${y0 + 92} h10 M${cx + 6},${y0 + 92} h10 M${cx - 8},${y0 + 120} h16`} opacity={0.45} />
+        </g>
+        {/* in the dark, its eyes catch the light */}
+        <g fill="var(--e)" filter="url(#glow)" className="shine">
+          <ellipse cx={cx - 11} cy={y0 + 92} rx={4.5} ry={2.4} />
+          <ellipse cx={cx + 11} cy={y0 + 92} rx={4.5} ry={2.4} />
+        </g>
+        {/* the glass: a couple of glints */}
+        <g stroke="currentColor" strokeWidth={1} opacity={0.3}>
+          <line x1={x0 + 24} y1={y0 + 70} x2={x0 + 70} y2={y0 + 24} />
+          <line x1={x0 + 24} y1={y0 + 96} x2={x0 + 96} y2={y0 + 24} />
+          <line x1={x1 - 60} y1={y1 - 16} x2={x1 - 16} y2={y1 - 60} />
+        </g>
+        {/* the lamp over the hatch */}
+        <g fill="none" stroke="currentColor" strokeWidth={1.6} filter="url(#glow)" className="lamp">
+          <path d={`M${cx - 18},${y0 - 40} h36 l-8,12 h-20 Z`} />
+          <path d={`M${cx - 70},${y0 - 6} L${cx - 14},${y0 - 28} M${cx + 70},${y0 - 6} L${cx + 14},${y0 - 28}`} opacity={0.35} />
+        </g>
+        {/* the reader's needle, climbing and falling back */}
+        <g fill="none" stroke="currentColor" strokeWidth={1.3} filter="url(#glow)" opacity={0.8}>
+          <path d={`M${x0 - 92},${y1 - 8} A34,34 0 0,1 ${x0 - 24},${y1 - 8}`} />
+          <path d={`M${x0 - 96},${y1 - 8} h76 v26 h-76 Z`} opacity={0.6} />
+          <line x1={x0 - 58} y1={y1 - 8} x2={x0 - 58} y2={y1 - 38} className="needle" style={{ transformOrigin: `${x0 - 58}px ${y1 - 8}px` }} />
+        </g>
+      </g>
+    </svg>
+  )
+}
+
 export function Art({ art }: { art?: string }): JSX.Element {
   if (art && /^https?:\/\//.test(art)) return <img className="art" src={art} alt="" />
   if (art === 'skies') return <Skies />
   if (art === 'mtf') return <Mtf />
+  if (art === 'mind') return <Mind />
   return <Hullbreak />
 }

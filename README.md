@@ -1,6 +1,6 @@
 # Paradoxiie Launcher
 
-One place to install, play and update Matt's games: **Hullbreak 3D**, **Enemy Skies** and **SCP-MTF Command**.
+One place to install, play and update Matt's games: **Hullbreak 3D**, **Enemy Skies**, **SCP-MTF Command** and **Paralysed Mind**.
 
 **Get it:** download **paradoxiie-launcher-…-setup.exe** from the [latest release](https://github.com/mattyysekk/paradoxiie-launcher/releases/latest)
 and run it. It installs without admin rights, puts a shortcut on the desktop and keeps itself up to date.
@@ -17,7 +17,7 @@ and run it. It installs without admin rights, puts a shortcut on the desktop and
   - `kind: "nsis"`: the release has a setup .exe (Hullbreak, from `mattyysekk/hullbreak-releases`). The launcher runs it
     silently and finds the installed game through Windows' installed-apps list.
   - `kind: "zip"`: the release has a `…windows.zip` (Enemy Skies, from `mattyysekk/enemy-skies-releases`; SCP-MTF
-    Command, from `mattyysekk/scp-mtf-releases`). The launcher unzips it into its Games folder.
+    Command, from `mattyysekk/scp-mtf-releases`; Paralysed Mind, from `mattyysekk/paralysed-mind-releases`). The launcher unzips it into its Games folder.
 - **Small updates:** a release can also carry a `.pack` and a `.chunks.json` (made by `.github/paradoxiie/pack.mjs` in
   the game's releases repository): the built game cut into pieces where its content says. To update, the launcher cuts
   the copy on this PC the same way, keeps every piece it has and downloads only the missing ones (ranges of the pack),

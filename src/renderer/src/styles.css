@@ -682,6 +682,60 @@ a:focus-visible {
     transform: translateY(300px);
   }
 }
+/* Paralysed Mind: the lamp over the hatch goes out now and then; in the dark, its eyes shine */
+.lamp,
+.lit {
+  animation: lamp 6s steps(1) infinite;
+}
+@keyframes lamp {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  70%,
+  73%,
+  76% {
+    opacity: 0.12;
+  }
+  71.5%,
+  74.5% {
+    opacity: 0.6;
+  }
+  77%,
+  92% {
+    opacity: 0.1;
+  }
+}
+.shine {
+  opacity: 0;
+  animation: shine 6s steps(1) infinite;
+}
+@keyframes shine {
+  0%,
+  76%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  77% {
+    opacity: 1;
+  }
+}
+.needle {
+  animation: needle 4.2s ease-in-out infinite;
+}
+@keyframes needle {
+  0%,
+  100% {
+    transform: rotate(-58deg);
+  }
+  55% {
+    transform: rotate(34deg);
+  }
+  62% {
+    transform: rotate(28deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sweep,
   .lock,
@@ -693,6 +747,9 @@ a:focus-visible {
   .rec,
   .flicker,
   .scan,
+  .lamp,
+  .lit,
+  .needle,
   .bar.busy i {
     animation: none;
   }

@@ -34,6 +34,17 @@
       "kind": "zip",
       "asset": "windows\\.zip$",
       "exe": "MTF.exe"
+    },
+    {
+      "id": "paralysed-mind",
+      "name": "Paralysed Mind",
+      "tagline": "By day you decide who comes in. By night, they come to you.",
+      "accent": "#a9bfd9",
+      "art": "mind",
+      "repo": "mattyysekk/paralysed-mind-releases",
+      "kind": "zip",
+      "asset": "windows\\.zip$",
+      "exe": "ParalysedMind.exe"
     }
   ]
 }
