@@ -23,6 +23,17 @@
       "repo": "mattyysekk/enemy-skies-releases",
       "kind": "zip",
       "asset": "windows\\.zip$"
+    },
+    {
+      "id": "scp-mtf",
+      "name": "SCP-MTF Command",
+      "tagline": "Run the task forces. Keep it contained.",
+      "accent": "#3ee08f",
+      "art": "mtf",
+      "repo": "mattyysekk/scp-mtf-releases",
+      "kind": "zip",
+      "asset": "windows\\.zip$",
+      "exe": "MTF.exe"
     }
   ]
 }
