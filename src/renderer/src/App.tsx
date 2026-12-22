@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type JSX } from 'react'
-import type { GameView, Snapshot, Toast } from '../../shared/types'
+import type { Account, GameView, Snapshot, Toast } from '../../shared/types'
 import { Art } from './art'
 import { Markdown } from './md'
 
@@ -23,12 +23,37 @@ const notesOf = (body: string): string => {
   return (parts.length > 1 ? parts.slice(0, -1).join('\n---\n') : body).trim()
 }
 
+/** 1.1: a private game whose releases can't be seen: what to say, and what would help */
+interface Gate {
+  short: string
+  head: string
+  text: string
+  help: 'signin' | 'invite' | 'app' | null
+}
+function gate(g: GameView, a: Account): Gate | null {
+  if (!g.need) return null
+  const { name, repo } = g.def
+  // (just signed in or out: it's being looked up again)
+  if ((g.need === 'signin') === !!a.login) return { short: 'Checking…', head: 'Looking for the newest version…', text: '', help: null }
+  if (g.need === 'signin') {
+    if (!a.ready) return { short: 'Private for now', head: `${name} is private for now`, text: g.installed ? 'Your copy still plays. New versions arrive here once signing in is switched on.' : 'It can’t be downloaded until signing in is switched on.', help: null }
+    return g.installed
+      ? { short: 'Sign in for updates', head: 'Sign in for updates', text: `${name} is by invitation. Sign in with GitHub and its updates arrive by themselves again. The copy you have plays without it.`, help: 'signin' }
+      : { short: 'Sign in to install', head: `${name} is by invitation`, text: 'Sign in with GitHub so the launcher knows it’s you. Then the game installs here and keeps itself up to date.', help: 'signin' }
+  }
+  const [owner, home] = repo.split('/')
+  if (a.login!.toLowerCase() === owner.toLowerCase()) return { short: 'Not connected yet', head: 'GitHub isn’t showing the launcher this game', text: `It’s yours, but the launcher’s GitHub App isn’t installed on ${home}. Install it there, then check again.`, help: 'app' }
+  return { short: 'Not invited yet', head: 'This GitHub account isn’t invited yet', text: `You’re signed in as ${a.login}. Ask for an invitation to that name. Already have one? Accept it on GitHub, then check again.`, help: 'invite' }
+}
+
 /** the short line under each game in the library */
-function status(g: GameView): { text: string; tone?: 'hot' | 'bad' | 'dim' } {
+function status(g: GameView, a: Account): { text: string; tone?: 'hot' | 'bad' | 'dim' } {
   if (g.unsupported) return { text: 'Windows only', tone: 'dim' }
   if (g.busy) return { text: g.busy.pct != null ? `${g.busy.text.split(':')[0]} ${Math.floor(g.busy.pct)}%` : g.busy.text, tone: 'hot' }
   if (g.running) return { text: 'Playing now', tone: 'hot' }
   if (hasUpdate(g)) return { text: `Update: ${g.latest!.version}`, tone: 'hot' }
+  const wall = gate(g, a)
+  if (wall) return { text: wall.short, tone: g.installed ? undefined : 'dim' }
   if (g.installed) return { text: g.checked && !g.error && g.latest ? `${g.version} · up to date` : `${g.version ?? 'Installed'}` }
   if (g.checked && !g.latest && !g.error) return { text: 'Coming soon', tone: 'dim' }
   if (g.error && !g.latest) return { text: 'Not installed', tone: 'dim' }
@@ -78,9 +103,53 @@ function Confirm({ text, yes, onYes, onNo }: { text: string; yes: string; onYes:
   )
 }
 
-function Game({ g, onRemove }: { g: GameView; onRemove: () => void }): JSX.Element {
+/** 1.1: signing in with GitHub: the code, and the way to the page it goes into */
+function SignIn({ a, cancel }: { a: Account; cancel: () => void }): JSX.Element {
+  const [sent, setSent] = useState(false)
+  const main = useRef<HTMLButtonElement>(null)
+  const code = a.pending?.code
+  useEffect(() => main.current?.focus(), [code])
+  return (
+    <div className="scrim" onKeyDown={(e) => e.key === 'Escape' && cancel()}>
+      <div className="dialog signin" role="dialog" aria-modal aria-labelledby="signin-head">
+        <h2 id="signin-head">Sign in with GitHub</h2>
+        <p>The button below copies this code and opens GitHub in your browser. Paste it there and press Authorize.</p>
+        <div className="code">{code ?? <span className="dim">Getting a code…</span>}</div>
+        <div className="row">
+          <button className="btn ghost" onClick={cancel}>
+            Cancel
+          </button>
+          <button
+            className="btn big"
+            ref={main}
+            disabled={!code}
+            onClick={() => {
+              setSent(true)
+              void window.api.toGitHub()
+            }}
+          >
+            {sent ? 'Open GitHub again' : 'Copy and open GitHub'}
+          </button>
+        </div>
+        <div className="waiting" role="status">
+          {sent && (
+            <>
+              <div className="bar busy">
+                <i />
+              </div>
+              <p>Copied. This closes by itself once you’ve authorized it.</p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Game({ g, a, onRemove, signIn }: { g: GameView; a: Account; onRemove: () => void; signIn: () => void }): JSX.Element {
   const [menu, setMenu] = useState(false)
   const id = g.def.id
+  const wall = gate(g, a)
   const upd = hasUpdate(g)
   const b = g.busy
 
@@ -111,10 +180,16 @@ function Game({ g, onRemove }: { g: GameView; onRemove: () => void }): JSX.Eleme
         Install{g.latest.size ? <span className="size">{mb(g.latest.size)}</span> : null}
       </button>
     )
+  else if (wall?.help === 'signin')
+    primary = (
+      <button className="btn big" onClick={signIn}>
+        {wall.short}
+      </button>
+    )
   else
     primary = (
       <button className="btn big" disabled>
-        {g.checking || !g.checked ? 'Checking…' : g.error ? 'Offline' : 'Coming soon'}
+        {wall ? wall.short : g.checking || !g.checked ? 'Checking…' : g.error ? 'Offline' : 'Coming soon'}
       </button>
     )
 
@@ -233,6 +308,29 @@ function Game({ g, onRemove }: { g: GameView; onRemove: () => void }): JSX.Eleme
               <p className="dim">This version came without notes.</p>
             )}
           </>
+        ) : wall ? (
+          <div className="gate">
+            <h2>{wall.head}</h2>
+            {wall.text && <p>{wall.text}</p>}
+            {(wall.help === 'invite' || wall.help === 'app' || (wall.help === 'signin' && g.installed)) && (
+              <div className="row">
+                {wall.help === 'signin' ? (
+                  <button className="btn" onClick={signIn}>
+                    Sign in with GitHub
+                  </button>
+                ) : (
+                  <>
+                    <button className="btn" onClick={() => void window.api.open(wall.help === 'app' ? 'https://github.com/settings/apps' : `https://github.com/${g.def.repo}/invitations`)}>
+                      {wall.help === 'app' ? 'Open your GitHub Apps' : 'Open the invitation'}
+                    </button>
+                    <button className="btn ghost" disabled={g.checking} onClick={() => void window.api.check()}>
+                      {g.checking ? 'Checking…' : 'Check again'}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         ) : (
           <p className="dim">{g.checked ? (g.error ? 'Release notes appear here once GitHub can be reached.' : `${g.def.name} hasn’t been released yet. It shows up here the moment it is.`) : 'Looking for the newest version…'}</p>
         )}
@@ -241,11 +339,22 @@ function Game({ g, onRemove }: { g: GameView; onRemove: () => void }): JSX.Eleme
   )
 }
 
-function SettingsPanel({ s, close }: { s: Snapshot; close: () => void }): JSX.Element {
+function SettingsPanel({ s, close, signIn }: { s: Snapshot; close: () => void; signIn: () => void }): JSX.Element {
   const u = s.launcher.update
+  const a = s.account
   return (
     <section className="settings" aria-label="Settings">
       <h1>Settings</h1>
+      {(a.ready || a.login) && (
+        <div className="setting">
+          <div className="label">GitHub account</div>
+          <p>{a.login ? `Signed in as ${a.login}.` : 'Nobody is signed in.'}</p>
+          <button className="btn ghost" onClick={() => (a.login ? void window.api.signOut() : signIn())}>
+            {a.login ? 'Sign out' : 'Sign in with GitHub'}
+          </button>
+          <p className="dim">Some games are by invitation, and this shows GitHub it’s you. The launcher can only read those games’ files. It never sees your password.</p>
+        </div>
+      )}
       <div className="setting">
         <Switch on={s.settings.hideWhilePlaying} set={(v) => void window.api.settings({ hideWhilePlaying: v })} label="Minimise the launcher while a game is running" />
       </div>
@@ -294,6 +403,14 @@ export function App(): JSX.Element {
   const [toasts, setToasts] = useState<(Toast & { id: number })[]>([])
   const [remove, setRemove] = useState<GameView | null>(null)
   const nextId = useRef(1)
+  // 1.1: the sign-in box is up from the click until GitHub has answered, or it's cancelled (each go has its number)
+  const [signing, setSigning] = useState(0)
+  const turn = useRef(0)
+  const signIn = (): void => {
+    const n = ++turn.current
+    setSigning(n)
+    void window.api.signIn().finally(() => setSigning((v) => (v === n ? 0 : v)))
+  }
 
   useEffect(() => {
     void window.api.state().then(setS)
@@ -323,6 +440,7 @@ export function App(): JSX.Element {
 
   if (!s) return <div className="app" />
   const u = s.launcher.update
+  const a = s.account
   const accent = game?.def.accent ?? '#ffb000'
 
   return (
@@ -340,7 +458,7 @@ export function App(): JSX.Element {
       <nav className="rail" aria-label="Library">
         <div className="rail-head">Library</div>
         {s.games.map((g) => {
-          const st = status(g)
+          const st = status(g, a)
           const on = !settings && game?.def.id === g.def.id
           return (
             <button key={g.def.id} className={`entry ${on ? 'on' : ''}`} style={{ '--g': g.def.accent } as CSSProperties} aria-current={on} onClick={() => pick(g.def.id)}>
@@ -353,15 +471,35 @@ export function App(): JSX.Element {
           )
         })}
         <div className="spacer" />
+        {a.login ? (
+          <button className="entry small" onClick={() => setSettings(true)}>
+            <span className="name">{a.login}</span>
+            <span className="st dim">Signed in with GitHub</span>
+          </button>
+        ) : a.ready && s.games.some((g) => g.need) ? (
+          <button className="entry small" onClick={signIn}>
+            <span className="name">Sign in</span>
+          </button>
+        ) : null}
         <button className={`entry small ${settings ? 'on' : ''}`} onClick={() => setSettings(!settings)}>
           <span className="name">Settings</span>
         </button>
         <div className="ver">v{s.launcher.version}</div>
       </nav>
 
-      <main className="main">{settings ? <SettingsPanel s={s} close={() => setSettings(false)} /> : game ? <Game key={game.def.id} g={game} onRemove={() => setRemove(game)} /> : <p className="empty">No games in the library yet.</p>}</main>
+      <main className="main">{settings ? <SettingsPanel s={s} close={() => setSettings(false)} signIn={signIn} /> : game ? <Game key={game.def.id} g={game} a={a} onRemove={() => setRemove(game)} signIn={signIn} /> : <p className="empty">No games in the library yet.</p>}</main>
 
       <Toasts list={toasts} drop={(id) => setToasts((l) => l.filter((x) => x.id !== id))} />
+      {signing > 0 && (
+        <SignIn
+          key={signing}
+          a={a}
+          cancel={() => {
+            setSigning(0)
+            void window.api.cancelSignIn()
+          }}
+        />
+      )}
       {remove && (
         <Confirm
           text={`Remove ${remove.def.name} from this PC? Your saves stay; you can install it again any time.`}

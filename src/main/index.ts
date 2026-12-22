@@ -1,8 +1,10 @@
-import { app, BrowserWindow, ipcMain, shell, Menu } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain, shell, Menu } from 'electron'
 import { join } from 'path'
 import { autoUpdater } from 'electron-updater'
 import type { LauncherInfo, Settings, Snapshot, Toast } from '../shared/types'
+import { Account } from './account'
 import { localCatalog, remoteCatalog } from './catalog'
+import { setTokens } from './download'
 import { Games, gamesRoot } from './games'
 import { loadSettings, saveSettings } from './settings'
 import { log } from './log'
@@ -39,6 +41,14 @@ function toast(text: string, tone: Toast['tone']): void {
   win?.webContents.send('toast', { text, tone } satisfies Toast)
 }
 
+/** 1.1: who is signed in to GitHub: the private games are asked for in their name */
+const account = new Account({
+  changed: push,
+  toast,
+  switched: () => void games.checkAll(true).then(() => games.autoUpdate())
+})
+setTokens(() => account.token())
+
 const games = new Games(
   {
     changed: push,
@@ -52,11 +62,12 @@ const games = new Games(
       }
     }
   },
-  autoOf
+  autoOf,
+  account
 )
 
 function snapshot(): Snapshot {
-  return { games: games.views(), settings, launcher }
+  return { account: account.view(), games: games.views(), settings, launcher }
 }
 
 let lastCheck = 0
@@ -64,7 +75,8 @@ async function checkEverything(): Promise<void> {
   lastCheck = Date.now()
   const remote = await remoteCatalog()
   if (remote) {
-    games.setCatalog(remote)
+    account.setClient(remote.clientId)
+    games.setCatalog(remote.games)
     await games.detectAll()
   }
   await games.checkAll()
@@ -173,6 +185,19 @@ function wire(): void {
     })
   )
   ipcMain.handle('check', guard(() => checkEverything()))
+  ipcMain.handle('account:signin', guard(() => account.signIn()))
+  ipcMain.handle('account:cancel', guard(() => account.cancel()))
+  ipcMain.handle('account:signout', guard(() => account.signOut()))
+  // the code to the clipboard, and GitHub's page to paste it into
+  ipcMain.handle(
+    'account:github',
+    guard(() => {
+      const p = account.view().pending
+      if (!p) return
+      clipboard.writeText(p.code)
+      if (/^https?:\/\//.test(p.url)) void shell.openExternal(p.url)
+    })
+  )
   ipcMain.handle(
     'settings',
     guard((patch: Partial<Settings>) => {
@@ -204,7 +229,10 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(null)
   app.setAppUserModelId('com.matt.paradoxiie')
   launcher.gamesDir = gamesRoot()
-  games.setCatalog(localCatalog())
+  const list = localCatalog()
+  account.setClient(list.clientId)
+  account.load()
+  games.setCatalog(list.games)
   wire()
   createWindow()
   await games.detectAll()

@@ -15,7 +15,8 @@ import extract from 'extract-zip'
 import type { Busy, GameDef, GameView, Release } from '../shared/types'
 import { download, getJson, getRange } from './download'
 import { buildInto, fetchPieces, patchInPlace, plan, scan, type Index } from './delta'
-import { compare, latestRelease, NoRelease } from './releases'
+import type { Asker } from './github'
+import { compare, latestRelease, NeedSignIn, NoRelease, NotInvited } from './releases'
 import { log } from './log'
 
 const WIN = process.platform === 'win32'
@@ -151,6 +152,8 @@ interface Entry {
   abort: AbortController | null
   /** update when the game closes (auto-update found one while it was running) */
   afterExit: boolean
+  /** a look at its releases that's under way */
+  look: Promise<Release | null> | null
 }
 
 export interface Events {
@@ -164,7 +167,9 @@ export class Games {
 
   constructor(
     private ev: Events,
-    private autoOf: (id: string) => boolean
+    private autoOf: (id: string) => boolean,
+    /** who is signed in to GitHub, for the private games */
+    private who: Asker
   ) {}
 
   views(): GameView[] {
@@ -188,7 +193,8 @@ export class Games {
         child: null,
         abort: null,
         afterExit: false,
-        view: { def, installed: false, version: null, dir: null, latest: null, checked: false, checking: false, error: null, busy: null, running: false, auto: true, unsupported }
+        look: null,
+        view: { def, installed: false, version: null, dir: null, latest: null, checked: false, checking: false, error: null, busy: null, running: false, auto: true, unsupported, need: null }
       }
     })
     this.ev.changed()
@@ -232,21 +238,29 @@ export class Games {
     await Promise.all(this.list.map((e) => this.detect(e).catch((err) => log('detect', e.def.id, err))))
   }
 
-  /** ask GitHub for each game's newest release */
-  async checkAll(): Promise<void> {
-    await Promise.all(this.list.map((e) => this.check(e)))
+  /** ask GitHub for each game's newest release (`again`: someone just signed in or out, so a look under way is out of date) */
+  async checkAll(again = false): Promise<void> {
+    await Promise.all(this.list.map((e) => this.check(e, again)))
   }
 
-  async check(e: Entry): Promise<Release | null> {
-    if (e.view.checking) return e.view.latest
+  private async check(e: Entry, again = false): Promise<Release | null> {
+    if (e.look) {
+      const found = await e.look
+      if (!again) return found
+    }
+    return (e.look ??= this.look(e).finally(() => (e.look = null)))
+  }
+  private async look(e: Entry): Promise<Release | null> {
     this.set(e, { checking: true })
     try {
-      const latest = await latestRelease(e.def)
-      this.set(e, { latest, checked: true, checking: false, error: null })
+      const latest = await latestRelease(e.def, this.who)
+      this.set(e, { latest, checked: true, checking: false, error: null, need: null })
       return latest
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
-      if (err instanceof NoRelease) this.set(e, { latest: null, checked: true, checking: false, error: null })
+      if (err instanceof NoRelease) this.set(e, { latest: null, checked: true, checking: false, error: null, need: null })
+      // 1.1: a private game: what's installed still plays, but its updates (and its notes) are for people who can see it
+      else if (err instanceof NeedSignIn || err instanceof NotInvited) this.set(e, { latest: null, checked: true, checking: false, error: null, need: err instanceof NeedSignIn ? 'signin' : 'invite' })
       else this.set(e, { checking: false, checked: true, error: msg.includes('fetch') || msg.includes('ERR_') ? 'Offline: could not reach GitHub.' : msg })
       log('check', e.def.id, msg)
       return null
@@ -283,7 +297,8 @@ export class Games {
     const updating = e.view.installed
     const latest = e.view.latest ?? (await this.check(e))
     if (!latest) {
-      this.ev.toast(e.view.error ?? `${e.def.name} has no release yet.`, 'bad')
+      const { need, error } = e.view
+      this.ev.toast(need === 'signin' ? `Sign in with GitHub to get ${e.def.name}.` : need === 'invite' ? `${e.def.name} is by invitation. This GitHub account isn’t on the list yet.` : (error ?? `${e.def.name} has no release yet.`), 'bad')
       return
     }
     if (!latest.assetUrl || !latest.assetName) {
@@ -320,7 +335,7 @@ export class Games {
     try {
       this.busy(e, { what: 'download', pct: 0, text: `Downloading ${latest.version}…` })
       await download(
-        latest.assetUrl,
+        { url: latest.assetUrl, locked: latest.locked },
         file,
         (got, total) => {
           const t = total || latest.size
@@ -371,7 +386,7 @@ export class Games {
   private async updateByPieces(e: Entry, latest: Release, signal: AbortSignal): Promise<number | null> {
     const dir = e.found!.dir
     this.busy(e, { what: 'download', pct: null, text: `Checking what changed in ${latest.version}…` })
-    const idx = await getJson<Index>(latest.indexUrl!, signal)
+    const idx = await getJson<Index>({ url: latest.indexUrl!, locked: latest.locked }, signal)
     if (idx.v !== 1 || !Array.isArray(idx.files) || !idx.chunks) throw new Error('an index this launcher does not know')
     // cut the copy we have into pieces (a file at a time, letting the window breathe in between)
     const have = await scan(dir, idx, async (done, total) => {
@@ -386,7 +401,7 @@ export class Games {
       latest.packUrl!,
       idx,
       p,
-      getRange,
+      (url, start, end, stop) => getRange({ url, locked: latest.locked }, start, end, stop),
       (n, t) => this.busy(e, { what: 'download', pct: t ? (n / t) * 100 : null, text: `Downloading the changes in ${latest.version}: ${mb(n)} / ${mb(t)} MB` }),
       signal
     )

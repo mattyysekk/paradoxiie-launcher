@@ -20,6 +20,11 @@ const api = {
   folder: (id: string): Promise<void> => ipcRenderer.invoke('game:folder', id),
   setAuto: (id: string, on: boolean): Promise<void> => ipcRenderer.invoke('game:auto', id, on),
   check: (): Promise<void> => ipcRenderer.invoke('check'),
+  signIn: (): Promise<void> => ipcRenderer.invoke('account:signin'),
+  cancelSignIn: (): Promise<void> => ipcRenderer.invoke('account:cancel'),
+  signOut: (): Promise<void> => ipcRenderer.invoke('account:signout'),
+  /** the sign-in code to the clipboard, and GitHub's page for it */
+  toGitHub: (): Promise<void> => ipcRenderer.invoke('account:github'),
   settings: (patch: Partial<Settings>): Promise<void> => ipcRenderer.invoke('settings', patch),
   open: (url: string): Promise<void> => ipcRenderer.invoke('open', url),
   gamesFolder: (): Promise<void> => ipcRenderer.invoke('games-folder'),

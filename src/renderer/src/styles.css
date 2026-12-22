@@ -496,6 +496,9 @@ a:focus-visible {
 .md strong {
   color: color-mix(in srgb, var(--p) 45%, #fff);
 }
+.md em {
+  color: color-mix(in srgb, var(--p) 45%, #fff);
+}
 .md code {
   padding: 0 4px;
   background: color-mix(in srgb, var(--p) 10%, transparent);
@@ -593,6 +596,52 @@ a:focus-visible {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 20px;
+}
+
+/* 1.1: signing in, and the games that need it */
+.signin {
+  width: min(520px, 92vw);
+}
+.signin h2 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  color: color-mix(in srgb, var(--p) 30%, #fff);
+}
+.signin .code {
+  display: grid;
+  place-items: center;
+  height: 84px;
+  margin-top: 18px;
+  font-size: 38px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--p);
+  border: 1px solid var(--line-hi);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--p) 50%, transparent);
+  user-select: text;
+}
+.signin .code .dim {
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.signin .waiting {
+  min-height: 34px;
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.signin .waiting p {
+  margin-top: 8px;
+}
+.gate {
+  max-width: 64ch;
+}
+.gate .row {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
 }
 
 /* ---------- the art moving ---------- */

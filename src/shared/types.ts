@@ -7,7 +7,7 @@ export interface GameDef {
   accent: string
   /** built-in line art ('hullbreak', 'skies', 'mtf', 'mind') or an image URL */
   art?: string
-  /** public GitHub repository whose Releases hold the builds (owner/name) */
+  /** GitHub repository whose Releases hold the builds (owner/name) */
   repo: string
   /** nsis: the release has a setup .exe that installs itself; zip: the launcher unpacks a .zip into its own folder */
   kind: 'nsis' | 'zip'
@@ -35,6 +35,8 @@ export interface Release {
   /** pieces for updating by downloading only what changed (see src/main/delta.ts), when the release has them */
   packUrl: string | null
   indexUrl: string | null
+  /** 1.1: a private repository's files: their addresses are GitHub's API's, and only open with the sign-in (download.ts) */
+  locked: boolean
 }
 
 export interface Busy {
@@ -59,6 +61,18 @@ export interface GameView {
   auto: boolean
   /** this platform can't run it (only Windows builds exist) */
   unsupported: boolean
+  /** 1.1: its repository is private, and this is what's missing: a sign-in, or an invitation for whoever is signed in */
+  need: 'signin' | 'invite' | null
+}
+
+/** 1.1: who is signed in to GitHub */
+export interface Account {
+  /** signing in is set up (games.json names the GitHub App it goes through) */
+  ready: boolean
+  /** the GitHub name; null: nobody is signed in */
+  login: string | null
+  /** a sign-in under way: the code to type in on GitHub, and the page to do it on */
+  pending: { code: string; url: string } | null
 }
 
 export interface Settings {
@@ -78,6 +92,7 @@ export interface LauncherInfo {
 }
 
 export interface Snapshot {
+  account: Account
   games: GameView[]
   settings: Settings
   launcher: LauncherInfo

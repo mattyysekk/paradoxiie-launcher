@@ -1,10 +1,11 @@
-/* Release notes: a small Markdown reader (headings, paragraphs, two levels of "- " lists, **bold**,
+/* Release notes: a small Markdown reader (headings, paragraphs, two levels of "- " lists, **bold**, *italics*,
    `code` and [links](https://…)). Builds React elements, never HTML strings. */
 import type { JSX, ReactNode } from 'react'
 
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = []
-  const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g
+  // (*italics* need a letter right inside each asterisk, so "3 * 4 * 5" stays as it is)
+  const re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*([^\s*](?:[^*]*[^\s*])?)\*/g
   let last = 0
   let m: RegExpExecArray | null
   let n = 0
@@ -13,6 +14,7 @@ function inline(text: string, key: string): ReactNode[] {
     const k = `${key}-${n++}`
     if (m[1] != null) out.push(<strong key={k}>{m[1]}</strong>)
     else if (m[2] != null) out.push(<code key={k}>{m[2]}</code>)
+    else if (m[5] != null) out.push(<em key={k}>{m[5]}</em>)
     else {
       const url = m[4]
       out.push(
