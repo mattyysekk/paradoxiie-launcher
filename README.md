@@ -49,8 +49,12 @@ Set up once, by the owner of the repositories:
 1. GitHub, Settings, Developer settings, GitHub Apps, **New GitHub App**. Any name, this repository as the homepage,
    **Enable Device Flow** on, Webhook **Active** off, Repository permissions **Contents: Read-only**, and installable on
    **Any account** (otherwise only the owner can sign in).
-2. **Install App**, on the private releases repositories only.
-3. Put its **Client ID** in `games.json` (it's no secret; the app needs no client secret and no private key):
+   [This link](https://github.com/settings/apps/new?name=Paradoxiie%20Launcher&url=https%3A%2F%2Fgithub.com%2Fmattyysekk%2Fparadoxiie-launcher&public=true&webhook_active=false&contents=read)
+   fills all of that in except **Enable Device Flow**.
+2. **Generate a private key.** GitHub wants one before it lets you install the app. The launcher never uses it: delete the
+   .pem file it downloads, and never share it.
+3. **Install App**, on the private releases repositories only.
+4. Put the app's **Client ID** in `games.json` (that one is no secret; there's no need for a client secret at all):
    `"signIn": { "clientId": "Iv23li…" }`. Launchers pick it up on their next start.
 
 Inviting a player: the releases repository, Settings, Collaborators, **Add people**. They accept, and sign in in the
